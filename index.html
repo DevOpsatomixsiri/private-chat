@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Chat</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body { background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; }
+  
+  /* Login Screen */
+  .login-container {
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-box {
+    background: white; padding: 40px; border-radius: 15px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3); width: 100%; max-width: 400px;
+  }
+  .login-box h2 { text-align: center; margin-bottom: 25px; color: #333; }
+  .login-box input {
+    width: 100%; padding: 12px; margin-bottom: 15px;
+    border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;
+  }
+  .login-box input:focus { outline: none; border-color: #667eea; }
+  .login-box button {
+    width: 100%; padding: 12px; background: #667eea; color: white;
+    border: none; border-radius: 8px; font-size: 16px; cursor: pointer;
+  }
+  .login-box button:hover { background: #5568d3; }
+  .error { color: red; text-align: center; margin-top: 10px; }
+  
+  /* Chat Screen */
+  .chat-container { display: none; height: 100vh; flex-direction: column; max-width: 800px; margin: 0 auto; background: #ece5dd; }
+  .chat-header {
+    background: #075e54; color: white; padding: 15px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .chat-header h3 { font-size: 18px; }
+  .chat-header button {
+    background: rgba(255,255,255,0.2); color: white; border: none;
+    padding: 8px 15px; border-radius: 5px; cursor: pointer;
+  }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="2" fill="%23d4cdc1" opacity="0.3"/></svg>');
+  }
+  .message {
+    max-width: 70%; padding: 10px 15px; margin-bottom: 10px;
+    border-radius: 10px; word-wrap: break-word; position: relative;
+  }
+  .message.sent { background: #dcf8c6; margin-left: auto; border-bottom-right-radius: 2px; }
+  .message.received { background: white; border-bottom-left-radius: 2px; }
+  .message .sender { font-size: 12px; font-weight: bold; color: #075e54; margin-bottom: 3px; }
+  .message .time { font-size: 10px; color: #888; text-align: right; margin-top: 3px; }
+  .typing { font-style: italic; color: #666; padding: 5px 20px; font-size: 13px; height: 20px; }
+  .input-area {
+    display: flex; padding: 10px; background: #f0f0f0; gap: 10px;
+  }
+  .input-area input {
+    flex: 1; padding: 12px; border: none; border-radius: 25px; font-size: 15px;
+  }
+  .input-area input:focus { outline: none; }
+  .input-area button {
+    padding: 12px 25px; background: #075e54; color: white;
+    border: none; border-radius: 25px; cursor: pointer; font-size: 15px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div class="login-container" id="loginScreen">
+  <div class="login-box">
+    <h2>🔒 Private Chat</h2>
+    <input type="text" id="username" placeholder="Username" autocomplete="off">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+</div>
+
+<!-- Chat Screen -->
+<div class="chat-container" id="chatScreen">
+  <div class="chat-header">
+    <h3>💬 Private Chat - <span id="currentUser"></span></h3>
+    <button onclick="logout()">Logout</button>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="typing" id="typingIndicator"></div>
+  <div class="input-area">
+    <input type="text" id="messageInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  let socket;
+  let currentUser = null;
+  let typingTimeout;
